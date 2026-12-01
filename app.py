@@ -15,7 +15,7 @@ supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 ADMIN_PASSWORD_HASH = os.environ.get(
     'ADMIN_PASSWORD_HASH',
-    '64ee793c649d9cac46ad25f8ab42093124c54a48d1afb75fb1de0bb803436636'
+    'a1c1527590216b684c1b5ae052533e4af8159079eada0fa76eda7ae7dca74509'
 )
 ADMIN_TOKEN = hashlib.sha256(('token:' + ADMIN_PASSWORD_HASH).encode()).hexdigest()
 

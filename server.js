@@ -104,7 +104,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // SHA-256 hash of the admin password (hashed so it never appears in plain text)
 // To change the password, run: node -e "console.log(require('crypto').createHash('sha256').update('YOUR_NEW_PASSWORD').digest('hex'))"
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '64ee793c649d9cac46ad25f8ab42093124c54a48d1afb75fb1de0bb803436636';
+const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || 'a1c1527590216b684c1b5ae052533e4af8159079eada0fa76eda7ae7dca74509';
 const ADMIN_TOKEN = crypto.createHash('sha256').update('token:' + ADMIN_PASSWORD_HASH).digest('hex');
 
 function isAdmin(req) {
