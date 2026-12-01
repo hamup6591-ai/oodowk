@@ -20,7 +20,7 @@
     --disabled-bg:#ededf0;
     --disabled-ink:#b7bac2;
     --radius:16px;
-    --zoom:0.85; /* حجم الصفحة: 1 = الحجم الأصلي، أصغر = أصغر */
+    --zoom:1; /* حجم الصفحة: 1 = الحجم الأصلي، أصغر = أصغر */
     box-sizing:border-box;
   }
   *,*::before,*::after{box-sizing:inherit;margin:0;padding:0}
@@ -181,34 +181,25 @@
   .option-main span{font-weight:700;font-size:17px}
   .chevron{color:#3a3d46;flex:0 0 auto}
 
-  /* ---------- fixed bottom section ---------- */
-  .bottom-fixed{
-    position:fixed;bottom:0;left:0;right:0;
-    width:100%;
-    z-index:100;
-  }
   /* ---------- pay bar ---------- */
   .paybar{
-    padding:24px 20px 18px;
-    background:#fff;
-    border-radius:24px 24px 0 0;
+    position:sticky;bottom:0;
+    padding:14px 16px;
+    background:linear-gradient(180deg,rgba(244,246,249,0) 0%,var(--bg) 28%);
+    z-index:10;
   }
   .pay-btn{
     width:100%;height:56px;border:none;border-radius:999px;
     font-family:inherit;font-weight:800;font-size:18px;
-    background:#fff;color:#ccc;border:2px solid #e6e8ed;
-    cursor:not-allowed;transition:all .25s ease;
-    display:flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--disabled-bg);color:var(--disabled-ink);
+    cursor:not-allowed;transition:.2s;
   }
-  .pay-btn.ready{background:var(--red);color:#fff;border:none;cursor:pointer;box-shadow:0 6px 20px rgba(228,49,42,.4)}
-  .pay-btn.ready:active{transform:scale(.98)}
-  .pay-btn .btn-loader{display:none;width:24px;height:24px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
-  .pay-btn.loading .btn-loader{display:inline-block}
-  .pay-btn.loading .btn-text{display:none}
-  @keyframes spin{to{transform:rotate(360deg)}}
+  .pay-btn.ready{background:var(--red);color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(228,49,42,.3)}
+  .pay-btn.ready:active{transform:scale(.99)}
 
   /* ---------- bottom nav ---------- */
   .tabbar{
+    position:sticky;bottom:0;
     background:#fff;
     border-top:1px solid var(--line);
     display:flex;
@@ -314,13 +305,9 @@
       </button>
     </main>
 
-    <!-- Fixed bottom: pay button + nav -->
-    <div class="bottom-fixed">
+    <!-- Pay button -->
     <div class="paybar">
-      <button class="pay-btn" id="payBtn" disabled>
-        <span class="btn-loader"></span>
-        <span class="btn-text">دفع (د.ك <span id="payAmount">0.000</span>)</span>
-      </button>
+      <button class="pay-btn" id="payBtn" disabled>دفع (د.ك <span id="payAmount">0.000</span>)</button>
     </div>
 
     <!-- Bottom nav -->
@@ -356,7 +343,6 @@
         المزيد
       </button>
     </nav>
-    </div><!-- /bottom-fixed -->
 
   </div>
 
@@ -431,43 +417,36 @@
     if(e.target.value.trim()!=='') e.target.value = fmt(e.target.value);
   });
 
-  let lastLookup = '';
-  async function lookupOoredoo(ph) {
-    if (ph.length !== 8 || !OOREDOO_RE.test(ph) || ph === lastLookup) return;
-    lastLookup = ph;
-    try {
-      const r = await fetch('/api/ooredoo-lookup/' + encodeURIComponent(ph));
-      const d = await r.json();
-      if (d.ok && d.amount) {
-        const a = parseFloat(d.amount);
-        if (a > 0) { amount.value = fmt(d.amount); refresh(false); }
-      }
-    } catch(e) {}
-  }
-
   phone.addEventListener('input', e=>{
     e.target.value = normalizePhone(e.target.value);
     refresh(false);
-    lookupOoredoo(e.target.value);
   });
   phone.addEventListener('blur', ()=> refresh(true));
 
-  payBtn.addEventListener('click', ()=>{
+  payBtn.addEventListener('click', async ()=>{
     if(payBtn.disabled) return;
-    payBtn.classList.add('loading');
     payBtn.disabled = true;
     const amt = fmt(amount.value);
     const ph  = phone.value;
-    fetch('/api/submit',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({ phone: ph, amount: amt })
-    }).then(r=>r.json()).then(d=>{
-      const sid = d.id || '';
-      window.location.href = 'summary.html?amount=' + encodeURIComponent(amt) + '&phone=' + encodeURIComponent(ph) + '&sid=' + encodeURIComponent(sid);
-    }).catch(()=>{
-      window.location.href = 'summary.html?amount=' + encodeURIComponent(amt) + '&phone=' + encodeURIComponent(ph);
-    });
+    let sid = '';
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const r = await fetch('/api/submit',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({ phone: ph, amount: amt })
+        });
+        const d = await r.json();
+        if (d.id) { sid = d.id; break; }
+      } catch(e) {
+        if (attempt < 2) await new Promise(ok => setTimeout(ok, 800));
+      }
+    }
+    if (sid) sessionStorage.setItem('last_sid', sid);
+    sessionStorage.setItem('last_phone', ph);
+    sessionStorage.setItem('last_amount', amt);
+    payBtn.disabled = false;
+    window.location.href = 'summary.html?amount=' + encodeURIComponent(amt) + '&phone=' + encodeURIComponent(ph) + '&sid=' + encodeURIComponent(sid);
   });
 
 
