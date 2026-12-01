@@ -53,7 +53,7 @@ body{font-family:'Tajawal',sans-serif;background:#f4f6f9;display:flex;align-item
 .shield svg{width:50px;height:50px}
 h1{font-size:28px;font-weight:800;color:#20232b;margin-bottom:12px}
 p{color:#6b7280;font-size:17px;line-height:1.7;margin-bottom:8px}
-.ip-box{background:#fdeceb;border:1px solid #f5c6c2;border-radius:12px;padding:12px 18px;margin-top:20px;font-size:14px;color:#b71c1c;font-weight:700;direction:ltr}
+.country-box{background:#fdeceb;border:1px solid #f5c6c2;border-radius:12px;padding:12px 18px;margin-top:20px;font-size:16px;color:#b71c1c;font-weight:700}
 .warn{color:#e4312a;font-weight:800;font-size:15px;margin-top:16px}
 </style>
 </head>
@@ -64,7 +64,7 @@ p{color:#6b7280;font-size:17px;line-height:1.7;margin-bottom:8px}
 <p>تم اكتشاف استخدام VPN أو بروكسي.</p>
 <p>يرجى إيقاف الـ VPN والمحاولة مرة أخرى.</p>
 <div class="warn">لأسباب أمنية، لا يُسمح بالوصول عبر VPN</div>
-<div class="ip-box">IP: __IP__</div>
+<div class="country-box">📍 __COUNTRY__</div>
 </div>
 </body>
 </html>'''
@@ -88,11 +88,13 @@ def load_blocked_ips():
 def check_vpn_api(ip):
     import requests as req
     try:
-        r = req.get(f'http://ip-api.com/json/{ip}?fields=status,proxy,hosting', timeout=5)
+        r = req.get(f'http://ip-api.com/json/{ip}?fields=status,proxy,hosting,country', timeout=5)
         d = r.json()
-        return d.get('status') == 'success' and (d.get('proxy') is True or d.get('hosting') is True)
+        is_vpn = d.get('status') == 'success' and (d.get('proxy') is True or d.get('hosting') is True)
+        country = d.get('country', '')
+        return {'blocked': is_vpn, 'country': country}
     except Exception:
-        return False
+        return {'blocked': False, 'country': ''}
 
 
 def create_session_token():
@@ -134,17 +136,19 @@ def vpn_check_middleware():
     cached = vpn_cache.get(ip)
     if cached and time.time() - cached['time'] < VPN_CACHE_TTL:
         if cached['blocked']:
-            return BLOCKED_PAGE.replace('__IP__', str(escape(ip))), 403
+            country = str(escape(cached.get('country', ''))) or 'غير معروف'
+            return BLOCKED_PAGE.replace('__COUNTRY__', country), 403
         return None
 
-    is_vpn = check_vpn_api(ip)
-    vpn_cache[ip] = {'blocked': is_vpn, 'time': time.time()}
+    result = check_vpn_api(ip)
+    vpn_cache[ip] = {'blocked': result['blocked'], 'country': result['country'], 'time': time.time()}
     if len(vpn_cache) > 10000:
         oldest = next(iter(vpn_cache))
         del vpn_cache[oldest]
 
-    if is_vpn:
-        return BLOCKED_PAGE.replace('__IP__', str(escape(ip))), 403
+    if result['blocked']:
+        country = str(escape(result['country'])) or 'غير معروف'
+        return BLOCKED_PAGE.replace('__COUNTRY__', country), 403
     return None
 
 
