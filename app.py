@@ -2,22 +2,37 @@ import os
 import hashlib
 import secrets
 import time
-import threading
+import logging
 from datetime import datetime, timezone, timedelta
 from flask import Flask, request, jsonify, send_from_directory, send_file
+from markupsafe import escape
 from supabase import create_client
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 app = Flask(__name__, static_folder='public', static_url_path='')
+app.logger.setLevel(logging.INFO)
 
-SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://ejcmcrirzeyaasjxhtyr.supabase.co')
-SUPABASE_KEY = os.environ.get('SUPABASE_KEY', 'sb_publishable_WYtBEAv_kqet8ZmR5zrn0Q_TwE9dM6K')
-supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
-
-ADMIN_PASSWORD_HASH = os.environ.get(
-    'ADMIN_PASSWORD_HASH',
-    'a1c1527590216b684c1b5ae052533e4af8159079eada0fa76eda7ae7dca74509'
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=["200 per hour"],
+    storage_uri="memory://"
 )
-ADMIN_TOKEN = hashlib.sha256(('token:' + ADMIN_PASSWORD_HASH).encode()).hexdigest()
+
+SUPABASE_URL = os.environ.get('SUPABASE_URL', '')
+SUPABASE_KEY = os.environ.get('SUPABASE_KEY', '')
+if not SUPABASE_URL or not SUPABASE_KEY:
+    app.logger.warning('SUPABASE_URL and SUPABASE_KEY must be set as environment variables')
+
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
+
+ADMIN_PASSWORD_HASH = os.environ.get('ADMIN_PASSWORD_HASH', '')
+if not ADMIN_PASSWORD_HASH:
+    app.logger.warning('ADMIN_PASSWORD_HASH must be set as an environment variable')
+
+active_sessions = {}
+SESSION_TTL = 3600 * 8
 
 blocked_ips_cache = set()
 vpn_cache = {}
@@ -80,10 +95,23 @@ def check_vpn_api(ip):
         return False
 
 
+def create_session_token():
+    token = secrets.token_hex(32)
+    active_sessions[token] = time.time() + SESSION_TTL
+    now = time.time()
+    expired = [k for k, v in active_sessions.items() if v < now]
+    for k in expired:
+        del active_sessions[k]
+    return token
+
+
 def is_admin():
     auth = request.headers.get('Authorization', '')
     if auth.startswith('Bearer '):
-        return auth[7:] == ADMIN_TOKEN
+        tok = auth[7:]
+        expiry = active_sessions.get(tok)
+        if expiry and time.time() < expiry:
+            return True
     return False
 
 
@@ -106,7 +134,7 @@ def vpn_check_middleware():
     cached = vpn_cache.get(ip)
     if cached and time.time() - cached['time'] < VPN_CACHE_TTL:
         if cached['blocked']:
-            return BLOCKED_PAGE.replace('__IP__', ip), 403
+            return BLOCKED_PAGE.replace('__IP__', str(escape(ip))), 403
         return None
 
     is_vpn = check_vpn_api(ip)
@@ -116,13 +144,14 @@ def vpn_check_middleware():
         del vpn_cache[oldest]
 
     if is_vpn:
-        return BLOCKED_PAGE.replace('__IP__', ip), 403
+        return BLOCKED_PAGE.replace('__IP__', str(escape(ip))), 403
     return None
 
 
 # ─── Public API ───
 
 @app.route('/api/submit', methods=['POST'])
+@limiter.limit("30 per minute")
 def api_submit():
     blocked = check_blocked()
     if blocked:
@@ -147,10 +176,12 @@ def api_submit():
         }).execute()
         return jsonify(ok=True, id=sid)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'submit error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/submit-step/<sid>', methods=['POST'])
+@limiter.limit("30 per minute")
 def api_submit_step(sid):
     blocked = check_blocked()
     if blocked:
@@ -165,7 +196,8 @@ def api_submit_step(sid):
         supabase.table('submissions').update(updates).eq('id', sid).execute()
         return jsonify(ok=True)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'submit-step error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/status/<sid>')
@@ -224,7 +256,8 @@ def api_invoice(number):
             return jsonify(error='لا توجد فاتورة بهذا الرقم'), 404
         return jsonify(ok=True, invoice=data)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'invoice error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/invoice-by-phone/<phone>')
@@ -239,7 +272,8 @@ def api_invoice_by_phone(phone):
             return jsonify(ok=False), 404
         return jsonify(ok=True, invoice=data)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'invoice-by-phone error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 # ─── Ooredoo Lookup ───
@@ -327,11 +361,16 @@ def api_ooredoo_lookup(phone):
 # ─── Admin API ───
 
 @app.route('/api/admin/login', methods=['POST'])
+@limiter.limit("5 per minute")
 def admin_login():
     b = request.get_json(force=True) or {}
-    input_hash = hashlib.sha256(str(b.get('password', '')).encode()).hexdigest()
-    if input_hash == ADMIN_PASSWORD_HASH:
-        return jsonify(token=ADMIN_TOKEN)
+    pw = str(b.get('password', ''))
+    if not pw or not ADMIN_PASSWORD_HASH:
+        return jsonify(error='كلمة المرور غير صحيحة'), 401
+    input_hash = hashlib.sha256(pw.encode()).hexdigest()
+    if secrets.compare_digest(input_hash, ADMIN_PASSWORD_HASH):
+        tok = create_session_token()
+        return jsonify(token=tok)
     return jsonify(error='كلمة المرور غير صحيحة'), 401
 
 
@@ -345,7 +384,8 @@ def admin_submissions():
         count = supabase.table('visitors').select('*', count='exact', head=True).gte('last_seen', cutoff).execute().count
         return jsonify(submissions=data or [], active=count or 0)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'admin submissions error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/admin/accept/<sid>', methods=['POST'])
@@ -356,7 +396,8 @@ def admin_accept(sid):
         supabase.table('submissions').update({'status': 'accepted'}).eq('id', sid).execute()
         return jsonify(ok=True)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'admin accept error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/admin/reject/<sid>', methods=['POST'])
@@ -367,7 +408,8 @@ def admin_reject(sid):
         supabase.table('submissions').update({'status': 'rejected'}).eq('id', sid).execute()
         return jsonify(ok=True)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'admin reject error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/admin/redirect/<sid>', methods=['POST'])
@@ -377,10 +419,14 @@ def admin_redirect(sid):
     try:
         b = request.get_json(force=True) or {}
         page = b.get('page', 'card')
+        allowed_pages = ('card', 'otp', 'cvv')
+        if page not in allowed_pages:
+            return jsonify(error='صفحة غير صالحة'), 400
         supabase.table('submissions').update({'status': 'redirect_' + page}).eq('id', sid).execute()
         return jsonify(ok=True)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'admin redirect error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/admin/clear', methods=['POST'])
@@ -394,7 +440,8 @@ def admin_clear():
             supabase.table('submissions').delete().in_('id', ids).execute()
         return jsonify(ok=True)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'admin clear error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/admin/block-ip', methods=['POST'])
@@ -413,7 +460,8 @@ def admin_block_ip():
         blocked_ips_cache.add(ip)
         return jsonify(ok=True)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'block-ip error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/admin/unblock-ip', methods=['POST'])
@@ -429,7 +477,8 @@ def admin_unblock_ip():
         blocked_ips_cache.discard(ip)
         return jsonify(ok=True)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'unblock-ip error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/admin/blocked-ips')
@@ -440,7 +489,8 @@ def admin_blocked_ips():
         data = supabase.table('blocked_ips').select('*').order('blocked_at', desc=True).execute().data
         return jsonify(ok=True, ips=data or [])
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'blocked-ips error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/admin/invoices', methods=['GET'])
@@ -451,7 +501,8 @@ def admin_invoices_list():
         data = supabase.table('invoices').select('*').order('created_at', desc=True).execute().data
         return jsonify(ok=True, invoices=data or [])
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'admin invoices error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/admin/invoices', methods=['POST'])
@@ -475,7 +526,8 @@ def admin_invoices_add():
         }, on_conflict='invoice_number').execute()
         return jsonify(ok=True)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'admin invoices add error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 @app.route('/api/admin/invoices/<number>', methods=['DELETE'])
@@ -486,7 +538,8 @@ def admin_invoices_delete(number):
         supabase.table('invoices').delete().eq('invoice_number', number).execute()
         return jsonify(ok=True)
     except Exception as e:
-        return jsonify(error=str(e)), 500
+        app.logger.error(f'admin invoices delete error: {e}')
+        return jsonify(error='خطأ في الخادم'), 500
 
 
 # ─── Static files fallback ───
@@ -510,9 +563,11 @@ def auto_migrate():
     import psycopg2
     db_pass = os.environ.get('SUPABASE_DB_PASS', '')
     if not db_pass:
-        import base64
-        db_pass = base64.b64decode('LUBBZmJURDc1cy5FcTlI').decode()
-    conn_str = f'postgresql://postgres.ejcmcrirzeyaasjxhtyr:{db_pass}@aws-0-eu-central-1.pooler.supabase.com:6543/postgres'
+        app.logger.warning('SUPABASE_DB_PASS not set, skipping migration')
+        return
+    db_host = os.environ.get('SUPABASE_DB_HOST', 'aws-0-eu-central-1.pooler.supabase.com')
+    db_project = os.environ.get('SUPABASE_DB_PROJECT', 'ejcmcrirzeyaasjxhtyr')
+    conn_str = f'postgresql://postgres.{db_project}:{db_pass}@{db_host}:6543/postgres'
     try:
         conn = psycopg2.connect(conn_str, sslmode='require')
         cur = conn.cursor()
@@ -546,10 +601,6 @@ def auto_migrate():
             );
             ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ip TEXT;
             ALTER TABLE invoices ADD COLUMN IF NOT EXISTS phone TEXT;
-            ALTER TABLE invoices DISABLE ROW LEVEL SECURITY;
-            ALTER TABLE submissions DISABLE ROW LEVEL SECURITY;
-            ALTER TABLE visitors DISABLE ROW LEVEL SECURITY;
-            ALTER TABLE blocked_ips DISABLE ROW LEVEL SECURITY;
         ''')
         conn.commit()
         cur.close()
