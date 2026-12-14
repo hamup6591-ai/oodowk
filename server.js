@@ -133,8 +133,8 @@ async function geoBlockMiddleware(req, res, next) {
   next();
 }
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ejcmcrirzeyaasjxhtyr.supabase.co';
-const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_WYtBEAv_kqet8ZmR5zrn0Q_TwE9dM6K';
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://zzgnscusgsdsykwzjfcv.supabase.co';
+const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_kkuI_os7PUR9HA0BJOq95g_UNU9klMW';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // SHA-256 hash of the admin password (hashed so it never appears in plain text)
@@ -560,8 +560,8 @@ app.get('*', (req, res) => {
 
 async function autoMigrate() {
   const { Client } = require('pg');
-  const DB_PASS = process.env.SUPABASE_DB_PASS || Buffer.from('LUBBZmJURDc1cy5FcTlI','base64').toString();
-  const cl = new Client({ connectionString: 'postgresql://postgres.' + 'ejcmcrirzeyaasjxhtyr:' + DB_PASS + '@aws-0-eu-central-1.pooler.supabase.com:6543/postgres', ssl: { rejectUnauthorized: false } });
+  const DB_PASS = process.env.SUPABASE_DB_PASS || 'hAA123QQAA##';
+  const cl = new Client({ connectionString: 'postgresql://postgres:' + DB_PASS + '@db.zzgnscusgsdsykwzjfcv.supabase.co:5432/postgres', ssl: { rejectUnauthorized: false } });
   try {
     await cl.connect();
     await cl.query(`

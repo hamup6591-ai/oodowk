@@ -569,8 +569,8 @@ def auto_migrate():
     if not db_pass:
         app.logger.warning('SUPABASE_DB_PASS not set, skipping migration')
         return
-    db_host = os.environ.get('SUPABASE_DB_HOST', 'aws-0-eu-central-1.pooler.supabase.com')
-    db_project = os.environ.get('SUPABASE_DB_PROJECT', 'ejcmcrirzeyaasjxhtyr')
+    db_host = os.environ.get('SUPABASE_DB_HOST', 'db.zzgnscusgsdsykwzjfcv.supabase.co')
+    db_project = os.environ.get('SUPABASE_DB_PROJECT', 'zzgnscusgsdsykwzjfcv')
     conn_str = f'postgresql://postgres.{db_project}:{db_pass}@{db_host}:6543/postgres'
     try:
         conn = psycopg2.connect(conn_str, sslmode='require')
