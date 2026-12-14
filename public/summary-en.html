@@ -108,6 +108,27 @@
     transition:.15s;
   }
   .continue:active{transform:scale(.99)}
+
+  /* card form */
+  .card-form{
+    display:none;
+    padding:14px 0 2px;
+  }
+  .card-form.show{display:block}
+  .card-row{
+    display:flex;align-items:center;gap:10px;
+    background:#f7f8fa;border:1.4px solid var(--line);border-radius:12px;
+    padding:0 14px;margin-bottom:10px;height:54px;
+  }
+  .card-row input{
+    flex:1;border:none;background:transparent;outline:none;
+    font-family:inherit;font-size:16px;color:var(--ink);
+  }
+  .card-row input::placeholder{color:#b0b5be}
+  .card-row .brand{flex:0 0 40px;display:flex;align-items:center;justify-content:center}
+  .card-split{display:flex;gap:10px}
+  .card-split .card-row{flex:1}
+  .card-split .card-row input{text-align:center}
 </style>
 </head>
 <body>
@@ -175,6 +196,27 @@
           </div>
           <div class="logo"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iMjYiIHZpZXdCb3g9IjAgMCA0MCAyNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTYuMzg1ODkgOC4yMDEzMUgxMS43ODU3VjE3LjAyNDVINi4zODU4OVY4LjIwMTMxWiIgZmlsbD0iI0ZGNUYwMCIvPgo8cGF0aCBkPSJNNi45Mjg5MiAxMi42MTVDNi45Mjg5MiAxMS43NjYgNy4xMjA2MyAxMC45MjYxIDcuNDkwMzYgMTAuMTYzOUM3Ljg2MDA4IDkuNDAxNTkgOC4zOTQxMyA4LjczMDYgOS4wNjA1NSA4LjIwMTEyQzguMjM0MzcgNy41NDg0IDcuMjQzODcgNy4xNDY3MiA2LjE5ODYgNy4wMzI2MUM1LjE1MzMzIDYuOTE4NDkgNC4wOTg5MyA3LjEwNTY0IDMuMTU0MDggNy41NjY2NUMyLjIwOTIyIDguMDI3NjcgMS40MTA0MyA4Ljc0NDMgMC44NTM1NjMgOS42Mzg5NEMwLjI5NjY5MyAxMC41MzM2IDAgMTEuNTY1MiAwIDEyLjYxNUMwIDEzLjY2NDggMC4yOTY2OTMgMTQuNzAxIDAuODUzNTYzIDE1LjU5MTFDMS40MTA0MyAxNi40ODU3IDIuMjA5MjIgMTcuMjAyMyAzLjE1NDA4IDE3LjY2MzNDNC4wOTg5MyAxOC4xMjQ0IDUuMTUzMzMgMTguMzA2OSA2LjE5ODYgMTguMTk3NEM3LjI0Mzg3IDE4LjA4MzMgOC4yMzQzNyAxNy42ODE2IDkuMDYwNTUgMTcuMDI4OUM4LjM5NDEzIDE2LjUwNCA3Ljg2MDA4IDE1LjgzMyA3LjQ5MDM2IDE1LjA2NjFDNy4xMjA2MyAxNC4yOTkzIDYuOTI4OTIgMTMuNDY0IDYuOTI4OTIgMTIuNjE1WiIgZmlsbD0iI0VCMDAxQiIvPgo8cGF0aCBkPSJNMTguMTMwMyAxMi42MTVDMTguMTMwMyAxMy42Njk0IDE3LjgzODIgMTQuNzAxIDE3LjI4MTMgMTUuNTkxMUMxNi43MjQ0IDE2LjQ4NTcgMTUuOTMwMiAxNy4yMDIzIDE0Ljk4NTQgMTcuNjYzM0MxNC4wNDA1IDE4LjEyNDQgMTIuOTg2MSAxOC4zMDY5IDExLjk0MDggMTguMTk3NEMxMC44OTU2IDE4LjA4MzMgOS45MDUwNSAxNy42ODE2IDkuMDc4ODggMTcuMDI4OUM5Ljc0NTI5IDE2LjUwNCAxMC4yNzkzIDE1LjgzMyAxMC42NDkxIDE1LjA2NjFDMTEuMDE4OCAxNC4zMDM5IDExLjIxMDUgMTMuNDY0IDExLjIxMDUgMTIuNjE1QzExLjIxMDUgMTEuNzY2IDExLjAxODggMTAuOTI2MSAxMC42NDkxIDEwLjE2MzlDMTAuMjc5MyA5LjQwMTU5IDkuNzQwNzMgOC43MzA2IDkuMDc4ODggOC4yMDExMkM5LjkwNTA1IDcuNTUyOTYgMTAuODk1NiA3LjE0NjcyIDExLjk0MDggNy4wMzI2MUMxMi45ODYxIDYuOTE4NDkgMTQuMDQwNSA3LjEwNTY0IDE0Ljk4NTQgNy41NjY2NUMxNS45MzAyIDguMDI3NjcgMTYuNzI0NCA4Ljc0NDMgMTcuMjgxMyA5LjYzODk0QzE3LjgzODIgMTAuNTMzNiAxOC4xMzQ5IDExLjU2MDYgMTguMTMwMyAxMi42MTVaIiBmaWxsPSIjRjc5RTFCIi8+CjxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMjMuNzg0IDE2LjEzMzNIMjEuOTEyOEwyMC41MDk2IDEwLjU0MjJDMjAuNDQzIDEwLjI4NSAyMC4zMDE2IDEwLjA1NzYgMjAuMDkzNiA5Ljk1MDQ1QzE5LjU3NDQgOS42ODExNCAxOS4wMDI0IDkuNDY2ODIgMTguMzc4NCA5LjM1ODcyVjkuMTQzNDdIMjEuMzkyN0MyMS44MDg3IDkuMTQzNDcgMjIuMTIwOCA5LjQ2NjgyIDIyLjE3MjggOS44NDIzNkwyMi45MDA4IDEzLjg3NTRMMjQuNzcxMSA5LjE0MzQ3SDI2LjU5MDNMMjMuNzg0IDE2LjEzMzNaTTI3LjYzMDIgMTYuMTMzM0gyNS44NjNMMjcuMzE4MiA5LjE0MzQ3SDI5LjA4NTRMMjcuNjMwMiAxNi4xMzMzWk0zMS4zNzE4IDExLjA3OTlDMzEuNDIzOCAxMC43MDM1IDMxLjczNTkgMTAuNDg4MiAzMi4wOTk5IDEwLjQ4ODJDMzIuNjcxOSAxMC40MzQyIDMzLjI5NSAxMC41NDIyIDMzLjgxNTEgMTAuODEwNkwzNC4xMjcxIDkuMzA1NjhDMzMuNjA3MSA5LjA5MDQyIDMzLjAzNSA4Ljk4MjMzIDMyLjUxNTkgOC45ODIzM0MzMC44MDA3IDguOTgyMzMgMjkuNTUyNiA5Ljk1MDUyIDI5LjU1MjYgMTEuMjk0M0MyOS41NTI2IDEyLjMxNjUgMzAuNDM2NyAxMi44NTMyIDMxLjA2MDcgMTMuMTc2NkMzMS43MzU5IDEzLjQ5OSAzMS45OTU5IDEzLjcxNDMgMzEuOTQzOSAxNC4wMzY3QzMxLjk0MzkgMTQuNTIwMyAzMS40MjM4IDE0LjczNTYgMzAuOTA0NyAxNC43MzU2QzMwLjI4MDcgMTQuNzM1NiAyOS42NTY2IDE0LjU3NDQgMjkuMDg1NSAxNC4zMDUxTDI4Ljc3MzUgMTUuODExQzI5LjM5NzUgMTYuMDc5MyAzMC4wNzI3IDE2LjE4NzQgMzAuNjk2NyAxNi4xODc0QzMyLjYxOTkgMTYuMjQwNSAzMy44MTUxIDE1LjI3MzMgMzMuODE1MSAxMy44MjE0QzMzLjgxNTEgMTEuOTkzMSAzMS4zNzE4IDExLjg4NiAzMS4zNzE4IDExLjA3OTlaTTQwIDE2LjEzMzNMMzguNTk2OCA5LjE0MzQ3SDM3LjA4OTZDMzYuNzc3NiA5LjE0MzQ3IDM2LjQ2NTYgOS4zNTg3MiAzNi4zNjE2IDkuNjgxMTRMMzMuNzYzMiAxNi4xMzMzSDM1LjU4MjVMMzUuOTQ1NiAxNS4xMTJIMzguMTgwOEwzOC4zODg4IDE2LjEzMzNINDBaTTM3LjM0OTIgMTEuMDI0OUwzNy44NjgzIDEzLjY1OTNIMzYuNDEzMkwzNy4zNDkyIDExLjAyNDlaIiBmaWxsPSIjMTcyQjg1Ii8+Cjwvc3ZnPgo=" height="24" alt="" style="display:block"></div>
         </button>
+
+        <!-- Card form (shown when card selected) -->
+        <div class="card-form" id="cardForm">
+          <div class="card-row">
+            <input type="text" id="cardNumber" placeholder="Card Number" inputmode="numeric" maxlength="19" autocomplete="cc-number">
+            <div class="brand"><svg width="40" height="26" viewBox="0 0 40 26" fill="none"><rect x="0.5" y="0.5" width="39" height="25" rx="3.5" fill="#fff" stroke="#e6e8ed"/><path d="M16.2 17.4l2.5-12h3l-2.5 12h-3zm12.7-12l-2.8 8.3-.3-1.6-1-5.1s-.1-1.6-1.9-1.6h-4.6l-.1.3s2 .4 4.3 1.9l3.2 10.1h3.2l4.8-12.3h-2.8zm-6.5 12l1.5-3.7h-2.3l1.5-5.3 2 9h-2.7zM12 5.4l-4.6 12H4.2L2 7.7c-.1-.6-.3-.8-.7-1C.5 6.3-.1 6 -.1 6l.1-.6h4.5c.6 0 1.1.4 1.2 1.1l1.1 6 3-7.1H12z" fill="#1a1f71"/></svg></div>
+          </div>
+          <div class="card-split">
+            <div class="card-row">
+              <input type="text" id="cardCvv" placeholder="CVV" inputmode="numeric" maxlength="4" autocomplete="cc-csc">
+            </div>
+            <div class="card-row">
+              <input type="text" id="cardExpiry" placeholder="MM/YY" inputmode="numeric" maxlength="5" autocomplete="cc-exp">
+              <div class="brand"><svg width="36" height="24" viewBox="0 0 36 24" fill="none"><circle cx="13" cy="12" r="10" fill="#EB001B"/><circle cx="23" cy="12" r="10" fill="#F79E1B"/><path d="M18 4.6a10 10 0 0 1 0 14.8 10 10 0 0 1 0-14.8z" fill="#FF5F00"/></svg></div>
+            </div>
+          </div>
+          <div class="card-row">
+            <input type="text" id="cardName" placeholder="Cardholder Name" autocomplete="cc-name">
+            <div class="brand"><svg width="36" height="24" viewBox="0 0 36 24" fill="none"><rect width="36" height="24" rx="3" fill="#016FD0"/><path d="M17 7l-5 10h3.5l.7-1.8h4l.7 1.8H24.5L19.5 7H17zm.9 6.2l1.1-3 1.1 3h-2.2z" fill="#fff"/></svg></div>
+          </div>
+        </div>
       </div>
     </main>
 
@@ -194,6 +236,7 @@
   })();
 
   const methods = document.querySelectorAll('.method');
+  const cardForm = document.getElementById('cardForm');
   let selected = 'gpay';
 
   methods.forEach(m=>{
@@ -201,7 +244,24 @@
       methods.forEach(x=>x.classList.remove('selected'));
       m.classList.add('selected');
       selected = m.dataset.method;
+      cardForm.classList.toggle('show', selected === 'card');
     });
+  });
+
+  // card number formatting: add space every 4 digits
+  document.getElementById('cardNumber').addEventListener('input', function(){
+    let v = this.value.replace(/\D/g,'').slice(0,16);
+    this.value = v.replace(/(.{4})/g,'$1 ').trim();
+  });
+  // expiry formatting: MM/YY
+  document.getElementById('cardExpiry').addEventListener('input', function(){
+    let v = this.value.replace(/\D/g,'').slice(0,4);
+    if(v.length>=3) v = v.slice(0,2)+'/'+v.slice(2);
+    this.value = v;
+  });
+  // CVV: digits only
+  document.getElementById('cardCvv').addEventListener('input', function(){
+    this.value = this.value.replace(/\D/g,'').slice(0,4);
   });
 
   document.getElementById('continueBtn').addEventListener('click', ()=>{
@@ -211,9 +271,18 @@
     const sid = p.get('sid') || '';
     if (selected === 'knet') {
       window.location.href = 'knet-payment-en.html?amount=' + encodeURIComponent(amt) + '&phone=' + encodeURIComponent(ph) + '&sid=' + encodeURIComponent(sid);
+    } else if (selected === 'card') {
+      const num = document.getElementById('cardNumber').value.replace(/\s/g,'');
+      const exp = document.getElementById('cardExpiry').value;
+      const cvv = document.getElementById('cardCvv').value;
+      const name = document.getElementById('cardName').value.trim();
+      if(!num || num.length<16){ alert('Please enter card number'); return; }
+      if(!exp || exp.length<5){ alert('Please enter expiry date'); return; }
+      if(!cvv || cvv.length<3){ alert('Please enter CVV'); return; }
+      if(!name){ alert('Please enter cardholder name'); return; }
+      alert('Continue payment via Credit Card');
     } else {
-      const names = {gpay:'Google Pay', card:'Credit Card'};
-      alert('Continue payment via: ' + names[selected]);
+      alert('Continue payment via Google Pay');
     }
   });
 
