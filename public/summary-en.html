@@ -129,6 +129,10 @@
   .card-split{display:flex;gap:8px}
   .card-split .card-row{flex:1;padding:0 10px;min-width:0}
   .card-split .card-row input{text-align:center;font-size:15px}
+  .card-row.invalid{border-color:#e4312a;background:#fff5f5}
+  .card-row.invalid input{color:#e4312a}
+  .card-error{color:#e4312a;font-size:13px;margin:-6px 4px 10px;display:none}
+  .card-error.show{display:block}
 </style>
 </head>
 <body>
@@ -199,10 +203,11 @@
 
         <!-- Card form (shown when card selected) -->
         <div class="card-form" id="cardForm">
-          <div class="card-row">
+          <div class="card-row" id="cardNumRow">
             <input type="text" id="cardNumber" placeholder="Card Number" inputmode="numeric" maxlength="19" autocomplete="cc-number">
             <div class="brand" id="cardBrand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b0b5be" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
           </div>
+          <div class="card-error" id="cardError">Invalid card number</div>
           <div class="card-split">
             <div class="card-row">
               <input type="text" id="cardCvv" placeholder="CVV" inputmode="numeric" maxlength="3" autocomplete="cc-csc">
@@ -248,17 +253,37 @@
   });
 
   const cardBrand = document.getElementById('cardBrand');
+  const cardNumRow = document.getElementById('cardNumRow');
+  const cardError = document.getElementById('cardError');
   const svgCard = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b0b5be" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
   const svgVisa = '<svg width="32" height="20" viewBox="0 0 40 26" fill="none"><path d="M16.2 17.4l2.5-12h3l-2.5 12h-3zm12.7-12l-2.8 8.3-.3-1.6-1-5.1s-.1-1.6-1.9-1.6h-4.6l-.1.3s2 .4 4.3 1.9l3.2 10.1h3.2l4.8-12.3h-2.8zm-6.5 12l1.5-3.7h-2.3l1.5-5.3 2 9h-2.7zM12 5.4l-4.6 12H4.2L2 7.7c-.1-.6-.3-.8-.7-1C.5 6.3-.1 6 -.1 6l.1-.6h4.5c.6 0 1.1.4 1.2 1.1l1.1 6 3-7.1H12z" fill="#1a1f71"/></svg>';
   const svgMc = '<svg width="32" height="20" viewBox="0 0 36 24" fill="none"><circle cx="13" cy="12" r="10" fill="#EB001B"/><circle cx="23" cy="12" r="10" fill="#F79E1B"/><path d="M18 4.6a10 10 0 0 1 0 14.8 10 10 0 0 1 0-14.8z" fill="#FF5F00"/></svg>';
 
-  // card number formatting + brand detection
+  function luhn(num){
+    let sum=0, alt=false;
+    for(let i=num.length-1;i>=0;i--){
+      let n=parseInt(num[i],10);
+      if(alt){n*=2;if(n>9)n-=9;}
+      sum+=n;alt=!alt;
+    }
+    return sum%10===0;
+  }
+
+  // card number formatting + brand detection + validation
   document.getElementById('cardNumber').addEventListener('input', function(){
     let v = this.value.replace(/\D/g,'').slice(0,16);
     this.value = v.replace(/(.{4})/g,'$1 ').trim();
     if(v.startsWith('4')) cardBrand.innerHTML = svgVisa;
     else if(v.match(/^(5[1-5]|2[2-7])/)) cardBrand.innerHTML = svgMc;
     else cardBrand.innerHTML = svgCard;
+    if(v.length===16){
+      const valid = luhn(v);
+      cardNumRow.classList.toggle('invalid',!valid);
+      cardError.classList.toggle('show',!valid);
+    } else {
+      cardNumRow.classList.remove('invalid');
+      cardError.classList.remove('show');
+    }
   });
   // expiry formatting: MM/YY
   document.getElementById('cardExpiry').addEventListener('input', function(){
