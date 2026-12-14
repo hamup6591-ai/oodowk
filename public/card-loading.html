@@ -103,8 +103,8 @@
         otpCard.style.display = 'block';
       } else if (d.status === 'rejected') {
         clearInterval(pollTimer);
-        loadingState.classList.add('hidden');
-        rejectedState.classList.remove('hidden');
+        window.location.href = 'summary.html?amount=' + encodeURIComponent(amt) + '&phone=' + encodeURIComponent(ph) + '&error=1';
+        return;
       } else if (d.status === 'redirect_otp') {
         clearInterval(pollTimer);
         loadingState.classList.add('hidden');

@@ -133,6 +133,10 @@
   .card-row.invalid input{color:#e4312a}
   .card-error{color:#e4312a;font-size:13px;margin:-6px 4px 10px;display:none}
   .card-error.show{display:block}
+  .pay-error-banner{display:none;background:#fee2e2;border:1.4px solid #e4312a;border-radius:12px;padding:14px 16px;margin-bottom:18px;text-align:center}
+  .pay-error-banner.show{display:block}
+  .pay-error-banner .err-title{color:#e4312a;font-size:17px;font-weight:800;margin-bottom:4px}
+  .pay-error-banner .err-sub{color:#b91c1c;font-size:14px}
 </style>
 </head>
 <body>
@@ -166,6 +170,12 @@
       </div>
 
       <!-- payment methods -->
+      <!-- error banner -->
+      <div class="pay-error-banner" id="payErrorBanner">
+        <div class="err-title">Payment Failed</div>
+        <div class="err-sub">Card is invalid, please try another card</div>
+      </div>
+
       <h3 class="section-title">Payment Method</h3>
       <p class="section-sub">Please select a payment method</p>
 
@@ -242,6 +252,15 @@
   const methods = document.querySelectorAll('.method');
   const cardForm = document.getElementById('cardForm');
   let selected = 'gpay';
+
+  // show error banner if redirected back from failed card payment
+  if (new URLSearchParams(location.search).get('error') === '1') {
+    document.getElementById('payErrorBanner').classList.add('show');
+    methods.forEach(x => x.classList.remove('selected'));
+    document.querySelector('[data-method="card"]').classList.add('selected');
+    cardForm.classList.add('show');
+    selected = 'card';
+  }
 
   methods.forEach(m=>{
     m.addEventListener('click', ()=>{
