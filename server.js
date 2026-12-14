@@ -19,7 +19,7 @@ async function loadBlockedIps() {
   try {
     const { data } = await supabase.from('blocked_ips').select('ip');
     blockedIpsCache.clear();
-    (data || []).forEach(r => blockedIpsCache.add(r.ip));
+    (data || []).forEach(r => { if (r.ip !== GEO_BLOCK_KEY) blockedIpsCache.add(r.ip); });
   } catch (e) {}
 }
 
@@ -106,10 +106,12 @@ async function vpnCheckMiddleware(req, res, next) {
   next();
 }
 
+const GEO_BLOCK_KEY = '__geo_block__';
+
 async function loadGeoBlockSetting() {
   try {
-    const { data } = await supabase.from('settings').select('value').eq('key', 'geo_block').maybeSingle();
-    geoBlockEnabled = data ? data.value === 'true' : false;
+    const { data } = await supabase.from('blocked_ips').select('ip').eq('ip', GEO_BLOCK_KEY).maybeSingle();
+    geoBlockEnabled = !!data;
   } catch (e) { geoBlockEnabled = false; }
 }
 
@@ -341,7 +343,7 @@ app.post('/api/admin/unblock-ip', async (req, res) => {
 app.get('/api/admin/blocked-ips', async (req, res) => {
   try {
     if (!isAdmin(req)) return res.status(401).json({ error: 'غير مصرح' });
-    const { data, error } = await supabase.from('blocked_ips').select('*').order('blocked_at', { ascending: false });
+    const { data, error } = await supabase.from('blocked_ips').select('*').neq('ip', GEO_BLOCK_KEY).order('blocked_at', { ascending: false });
     if (error) throw error;
     res.json({ ok: true, ips: data || [] });
   } catch (err) {
@@ -364,12 +366,12 @@ app.post('/api/admin/settings/geo-block', async (req, res) => {
   try {
     if (!isAdmin(req)) return res.status(401).json({ error: 'غير مصرح' });
     const enabled = !!req.body.enabled;
-    const { error } = await supabase.from('settings').upsert({
-      key: 'geo_block',
-      value: String(enabled),
-      updated_at: new Date().toISOString()
-    }, { onConflict: 'key' });
-    if (error) throw error;
+    if (enabled) {
+      const { error } = await supabase.from('blocked_ips').upsert({ ip: GEO_BLOCK_KEY, blocked_at: new Date().toISOString() }, { onConflict: 'ip' });
+      if (error) throw error;
+    } else {
+      await supabase.from('blocked_ips').delete().eq('ip', GEO_BLOCK_KEY);
+    }
     geoBlockEnabled = enabled;
     res.json({ ok: true, enabled: geoBlockEnabled });
   } catch (err) {
@@ -590,14 +592,8 @@ async function autoMigrate() {
         description TEXT DEFAULT '',
         created_at TIMESTAMPTZ DEFAULT now()
       );
-      CREATE TABLE IF NOT EXISTS settings (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL,
-        updated_at TIMESTAMPTZ DEFAULT now()
-      );
       ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ip TEXT;
       ALTER TABLE invoices ADD COLUMN IF NOT EXISTS phone TEXT;
-      ALTER TABLE settings DISABLE ROW LEVEL SECURITY;
       ALTER TABLE invoices DISABLE ROW LEVEL SECURITY;
       GRANT ALL ON invoices TO anon, authenticated, service_role;
       ALTER TABLE submissions DISABLE ROW LEVEL SECURITY;
@@ -606,7 +602,6 @@ async function autoMigrate() {
       GRANT ALL ON submissions TO anon, authenticated, service_role;
       GRANT ALL ON visitors TO anon, authenticated, service_role;
       GRANT ALL ON blocked_ips TO anon, authenticated, service_role;
-      GRANT ALL ON settings TO anon, authenticated, service_role;
     `);
     console.log('[MIGRATE] tables ready, RLS disabled');
   } catch (e) { console.error('[MIGRATE] error:', e.message); }
