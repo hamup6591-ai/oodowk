@@ -257,31 +257,16 @@
     .credit-card{padding:18px 20px}
   }
 
-  /* ---------- geo-block toggle ---------- */
-  .settings-card{
-    background:#fff;border:1px solid var(--line);border-radius:var(--radius);
-    padding:20px 24px;margin-bottom:18px;
+  /* ---------- geo-block button ---------- */
+  .geo-btn{
+    display:inline-flex;align-items:center;gap:8px;background:#fff;
+    border:1.6px solid var(--red);border-radius:999px;padding:8px 16px;
+    font-family:inherit;font-weight:800;font-size:14px;color:var(--red);
+    cursor:pointer;transition:.15s;
   }
-  .settings-row{
-    display:flex;align-items:center;justify-content:space-between;gap:16px;
-  }
-  .settings-info h3{font-size:18px;font-weight:800;margin-bottom:4px}
-  .settings-info p{color:var(--ink-soft);font-size:14px;margin-bottom:0}
-  .toggle{position:relative;width:56px;height:30px;cursor:pointer;flex-shrink:0}
-  .toggle input{opacity:0;width:0;height:0}
-  .toggle .slider{
-    position:absolute;inset:0;background:#ccc;border-radius:999px;transition:.3s;
-  }
-  .toggle .slider::before{
-    content:'';position:absolute;width:24px;height:24px;border-radius:50%;
-    background:#fff;top:3px;left:3px;transition:.3s;
-    box-shadow:0 2px 6px rgba(0,0,0,.15);
-  }
-  .toggle input:checked+.slider{background:var(--green)}
-  .toggle input:checked+.slider::before{transform:translateX(26px)}
-  .geo-status{font-size:13px;font-weight:700;margin-top:6px}
-  .geo-status.active{color:var(--green)}
-  .geo-status.inactive{color:var(--ink-soft)}
+  .geo-btn svg{width:18px;height:18px;flex-shrink:0}
+  .geo-btn.active{border-color:var(--green);color:var(--green)}
+  .geo-btn:hover{opacity:.85}
 
   /* ---------- desktop ---------- */
   @media(min-width:900px){
@@ -337,6 +322,10 @@
           </svg>
           <span class="count" id="activeCount">0</span>
         </button>
+        <button class="geo-btn" id="geoBtn" onclick="toggleGeoBlock()" title="حظر جغرافي">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span id="geoLabel">غير مفعّل</span>
+        </button>
         <button class="logout" id="logoutBtn">خروج</button>
       </div>
     </div>
@@ -345,21 +334,6 @@
       <div class="stat"><div class="num" id="totalOrders">0</div><div class="lbl">إجمالي الطلبات</div></div>
       <div class="stat"><div class="num" id="liveVisitors">0</div><div class="lbl">زيارات نشطة الآن</div></div>
       <div class="stat"><div class="num" id="blockedCount">0</div><div class="lbl">IPs محظورة</div></div>
-    </div>
-
-    <!-- Geo-Block Settings -->
-    <div class="settings-card" id="geoBlockCard">
-      <div class="settings-row">
-        <div class="settings-info">
-          <h3>🌍 حظر جغرافي (الكويت فقط)</h3>
-          <p>عند التفعيل، الموقع يعمل فقط في الكويت. الزوار من خارج الكويت يشاهدون مدونة عن أوريدو</p>
-          <div class="geo-status inactive" id="geoStatus">غير مفعّل — مفتوح للجميع</div>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" id="geoToggle" onchange="toggleGeoBlock()">
-          <span class="slider"></span>
-        </label>
-      </div>
     </div>
 
     <!-- Blocked IPs Section -->
@@ -943,40 +917,42 @@
     }
   }
 
+  let geoEnabled = false;
+
   async function loadGeoSetting() {
     try {
       const r = await fetch('/api/admin/settings/geo-block', { headers: { 'Authorization': 'Bearer ' + token() } });
       if (!r.ok) return;
       const d = await r.json();
-      document.getElementById('geoToggle').checked = d.enabled;
-      updateGeoStatus(d.enabled);
+      geoEnabled = d.enabled;
+      updateGeoBtn();
     } catch (e) {}
   }
 
-  function updateGeoStatus(enabled) {
-    const el = document.getElementById('geoStatus');
-    if (enabled) {
-      el.textContent = 'مفعّل — الكويت فقط';
-      el.className = 'geo-status active';
+  function updateGeoBtn() {
+    const btn = document.getElementById('geoBtn');
+    const lbl = document.getElementById('geoLabel');
+    if (geoEnabled) {
+      btn.classList.add('active');
+      lbl.textContent = 'الحظر مفعّل';
     } else {
-      el.textContent = 'غير مفعّل — مفتوح للجميع';
-      el.className = 'geo-status inactive';
+      btn.classList.remove('active');
+      lbl.textContent = 'غير مفعّل';
     }
   }
 
   async function toggleGeoBlock() {
-    const enabled = document.getElementById('geoToggle').checked;
+    const newState = !geoEnabled;
     try {
       const r = await fetch('/api/admin/settings/geo-block', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled })
+        body: JSON.stringify({ enabled: newState })
       });
       if (!r.ok) throw new Error();
-      updateGeoStatus(enabled);
-    } catch (e) {
-      document.getElementById('geoToggle').checked = !enabled;
-    }
+      geoEnabled = newState;
+      updateGeoBtn();
+    } catch (e) {}
   }
 
   if(token()) showDash();
