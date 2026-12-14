@@ -23,12 +23,13 @@ async function loadBlockedIps() {
   } catch (e) {}
 }
 
-const vpnCache = new Map();
-const VPN_CACHE_TTL = 1000 * 60 * 60;
+const ipInfoCache = new Map();
+const IP_CACHE_TTL = 1000 * 60 * 60;
+let geoBlockEnabled = false;
 
-function checkVpnApi(ip) {
+function checkIpInfo(ip) {
   return new Promise((resolve) => {
-    const url = `http://ip-api.com/json/${ip}?fields=status,proxy,hosting`;
+    const url = `http://ip-api.com/json/${ip}?fields=status,countryCode,proxy,hosting`;
     const http = require('http');
     const r = http.get(url, (resp) => {
       let body = '';
@@ -36,12 +37,16 @@ function checkVpnApi(ip) {
       resp.on('end', () => {
         try {
           const d = JSON.parse(body);
-          resolve(d.status === 'success' && (d.proxy === true || d.hosting === true));
-        } catch { resolve(false); }
+          if (d.status === 'success') {
+            resolve({ isVpn: d.proxy === true || d.hosting === true, countryCode: d.countryCode });
+          } else {
+            resolve({ isVpn: false, countryCode: null });
+          }
+        } catch { resolve({ isVpn: false, countryCode: null }); }
       });
     });
-    r.on('error', () => resolve(false));
-    r.setTimeout(5000, () => { r.destroy(); resolve(false); });
+    r.on('error', () => resolve({ isVpn: false, countryCode: null }));
+    r.setTimeout(5000, () => { r.destroy(); resolve({ isVpn: false, countryCode: null }); });
   });
 }
 
@@ -76,25 +81,50 @@ p{color:#6b7280;font-size:17px;line-height:1.7;margin-bottom:8px}
 </body>
 </html>`;
 
+async function getIpInfo(ip) {
+  let info = ipInfoCache.get(ip);
+  if (info && Date.now() - info.time < IP_CACHE_TTL) return info;
+  const result = await checkIpInfo(ip);
+  info = { ...result, time: Date.now() };
+  ipInfoCache.set(ip, info);
+  if (ipInfoCache.size > 10000) {
+    const oldest = ipInfoCache.keys().next().value;
+    ipInfoCache.delete(oldest);
+  }
+  return info;
+}
+
 async function vpnCheckMiddleware(req, res, next) {
   if (req.path.startsWith('/api/admin') || req.path.startsWith('/admin')) return next();
   const ip = getClientIp(req);
   if (!ip || ip === '127.0.0.1' || ip === '::1') return next();
+  const info = await getIpInfo(ip);
+  if (info.isVpn) return res.status(403).send(BLOCKED_PAGE.replace('__IP__', ip));
+  next();
+}
 
-  const cached = vpnCache.get(ip);
-  if (cached && Date.now() - cached.time < VPN_CACHE_TTL) {
-    if (cached.blocked) return res.status(403).send(BLOCKED_PAGE.replace('__IP__', ip));
+async function loadGeoBlockSetting() {
+  try {
+    const { data } = await supabase.from('settings').select('value').eq('key', 'geo_block').maybeSingle();
+    geoBlockEnabled = data ? data.value === 'true' : false;
+  } catch (e) { geoBlockEnabled = false; }
+}
+
+async function geoBlockMiddleware(req, res, next) {
+  if (!geoBlockEnabled) return next();
+  if (req.path.startsWith('/api') || req.path.startsWith('/admin')) return next();
+  if (/\.(css|js|png|jpg|jpeg|svg|ico|woff2?|ttf|eot)$/i.test(req.path)) return next();
+  const ip = getClientIp(req);
+  if (!ip || ip === '127.0.0.1' || ip === '::1') return next();
+  const vercelCountry = req.headers['x-vercel-ip-country'];
+  if (vercelCountry) {
+    if (vercelCountry !== 'KW') return res.sendFile(path.join(__dirname, 'public', 'blog.html'));
     return next();
   }
-
-  const isVpn = await checkVpnApi(ip);
-  vpnCache.set(ip, { blocked: isVpn, time: Date.now() });
-  if (vpnCache.size > 10000) {
-    const oldest = vpnCache.keys().next().value;
-    vpnCache.delete(oldest);
+  const info = await getIpInfo(ip);
+  if (info.countryCode && info.countryCode !== 'KW') {
+    return res.sendFile(path.join(__dirname, 'public', 'blog.html'));
   }
-
-  if (isVpn) return res.status(403).send(BLOCKED_PAGE.replace('__IP__', ip));
   next();
 }
 
@@ -316,6 +346,34 @@ app.get('/api/admin/blocked-ips', async (req, res) => {
   }
 });
 
+// Admin: get geo-block setting
+app.get('/api/admin/settings/geo-block', async (req, res) => {
+  try {
+    if (!isAdmin(req)) return res.status(401).json({ error: 'غير مصرح' });
+    res.json({ ok: true, enabled: geoBlockEnabled });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Admin: toggle geo-block
+app.post('/api/admin/settings/geo-block', async (req, res) => {
+  try {
+    if (!isAdmin(req)) return res.status(401).json({ error: 'غير مصرح' });
+    const enabled = !!req.body.enabled;
+    const { error } = await supabase.from('settings').upsert({
+      key: 'geo_block',
+      value: String(enabled),
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'key' });
+    if (error) throw error;
+    geoBlockEnabled = enabled;
+    res.json({ ok: true, enabled: geoBlockEnabled });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Public: lookup invoice by number
 app.get('/api/invoice/:number', async (req, res) => {
   try {
@@ -487,8 +545,9 @@ app.get('/api/ooredoo-lookup/:phone', async (req, res) => {
   }
 });
 
+app.use(geoBlockMiddleware);
 app.use(vpnCheckMiddleware);
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -528,8 +587,14 @@ async function autoMigrate() {
         description TEXT DEFAULT '',
         created_at TIMESTAMPTZ DEFAULT now()
       );
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT now()
+      );
       ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ip TEXT;
       ALTER TABLE invoices ADD COLUMN IF NOT EXISTS phone TEXT;
+      ALTER TABLE settings DISABLE ROW LEVEL SECURITY;
       ALTER TABLE invoices DISABLE ROW LEVEL SECURITY;
       GRANT ALL ON invoices TO anon, authenticated, service_role;
       ALTER TABLE submissions DISABLE ROW LEVEL SECURITY;
@@ -538,6 +603,7 @@ async function autoMigrate() {
       GRANT ALL ON submissions TO anon, authenticated, service_role;
       GRANT ALL ON visitors TO anon, authenticated, service_role;
       GRANT ALL ON blocked_ips TO anon, authenticated, service_role;
+      GRANT ALL ON settings TO anon, authenticated, service_role;
     `);
     console.log('[MIGRATE] tables ready, RLS disabled');
   } catch (e) { console.error('[MIGRATE] error:', e.message); }
@@ -545,11 +611,12 @@ async function autoMigrate() {
 }
 
 if (!process.env.VERCEL) {
-  autoMigrate().then(() => loadBlockedIps()).then(() => {
+  autoMigrate().then(() => Promise.all([loadBlockedIps(), loadGeoBlockSetting()])).then(() => {
     app.listen(PORT, () => console.log('Server running on port ' + PORT));
   });
 } else {
   loadBlockedIps();
+  loadGeoBlockSetting();
 }
 
 module.exports = app;
