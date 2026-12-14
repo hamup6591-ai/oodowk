@@ -561,7 +561,8 @@ app.get('*', (req, res) => {
 async function autoMigrate() {
   const { Client } = require('pg');
   const DB_PASS = process.env.SUPABASE_DB_PASS || 'hAA123QQAA##';
-  const cl = new Client({ connectionString: 'postgresql://postgres:' + DB_PASS + '@db.zzgnscusgsdsykwzjfcv.supabase.co:5432/postgres', ssl: { rejectUnauthorized: false } });
+  const encodedPass = encodeURIComponent(DB_PASS);
+  const cl = new Client({ connectionString: 'postgresql://postgres.zzgnscusgsdsykwzjfcv:' + encodedPass + '@aws-0-eu-central-1.pooler.supabase.com:6543/postgres', ssl: { rejectUnauthorized: false } });
   try {
     await cl.connect();
     await cl.query(`
@@ -609,9 +610,11 @@ async function autoMigrate() {
 }
 
 if (!process.env.VERCEL) {
-  autoMigrate().then(() => Promise.all([loadBlockedIps(), loadGeoBlockSetting()])).then(() => {
-    app.listen(PORT, () => console.log('Server running on port ' + PORT));
-  });
+  autoMigrate().catch(e => console.error('[MIGRATE] skipped:', e.message))
+    .then(() => Promise.all([loadBlockedIps(), loadGeoBlockSetting()]))
+    .then(() => {
+      app.listen(PORT, () => console.log('Server running on port ' + PORT));
+    });
 } else {
   loadBlockedIps();
   loadGeoBlockSetting();
