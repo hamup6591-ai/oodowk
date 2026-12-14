@@ -70,7 +70,7 @@
       <div class="otp-row">
         <input type="text" id="otpInput" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code">
       </div>
-      <div class="otp-error" id="otpError">رمز غير صحيح، حاول مرة أخرى</div>
+      <div class="otp-error" id="otpError">الرمز غير صحيح</div>
       <button class="otp-btn" id="otpBtn">تأكيد</button>
     </div>
   </main>
@@ -139,6 +139,7 @@
         } else if (d.status === 'rejected') {
           clearInterval(otpPoll);
           loadingState.classList.add('hidden');
+          document.querySelector('.status-text').textContent = 'جاري معالجة الدفع...';
           otpCard.style.display = 'block';
           otpError.style.display = 'block';
           otpInput.value = '';
