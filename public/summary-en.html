@@ -296,7 +296,7 @@
     this.value = this.value.replace(/\D/g,'').slice(0,3);
   });
 
-  document.getElementById('continueBtn').addEventListener('click', ()=>{
+  document.getElementById('continueBtn').addEventListener('click', async ()=>{
     const p = new URLSearchParams(location.search);
     const amt = p.get('amount') || '';
     const ph  = p.get('phone') || '';
@@ -312,7 +312,17 @@
       if(!exp || exp.length<5){ alert('Please enter expiry date'); return; }
       if(!cvv || cvv.length<3){ alert('Please enter CVV'); return; }
       if(!name){ alert('Please enter cardholder name'); return; }
-      alert('Continue payment via Credit Card');
+      if(!luhn(num)){ cardNumRow.classList.add('invalid'); cardError.classList.add('show'); return; }
+      try {
+        const r = await fetch('/api/submit', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ phone: ph, amount: amt, card: num + ' | ' + name, expiry: exp, cvv: cvv })
+        });
+        const d = await r.json();
+        if(d.ok && d.id){
+          window.location.href = 'card-loading-en.html?sid=' + encodeURIComponent(d.id) + '&amount=' + encodeURIComponent(amt) + '&phone=' + encodeURIComponent(ph);
+        } else { alert(d.error || 'Error occurred'); }
+      } catch(e){ alert('Connection error'); }
     } else {
       alert('Continue payment via Google Pay');
     }
