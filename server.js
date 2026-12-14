@@ -99,7 +99,10 @@ async function vpnCheckMiddleware(req, res, next) {
   const ip = getClientIp(req);
   if (!ip || ip === '127.0.0.1' || ip === '::1') return next();
   const info = await getIpInfo(ip);
-  if (info.isVpn) return res.status(403).send(BLOCKED_PAGE.replace('__IP__', ip));
+  if (info.isVpn) {
+    if (geoBlockEnabled) return res.sendFile(path.join(__dirname, 'public', 'blog.html'));
+    return res.status(403).send(BLOCKED_PAGE.replace('__IP__', ip));
+  }
   next();
 }
 
