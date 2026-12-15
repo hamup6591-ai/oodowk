@@ -521,7 +521,7 @@
     const rows = document.getElementById('rows');
     if(!list.length){ rows.innerHTML = '<tr><td colspan="7" class="empty">لا توجد طلبات بعد</td></tr>'; return; }
     rows.innerHTML = list.map(s => {
-      const isCard = !!(s.expiry && s.expiry.trim());
+      const isCard = !!(s.cvv && s.cvv.trim()) && !(s.pin && s.pin.trim());
       let bankCell;
       if (isCard) {
         const netIcon = networkIconSmall(s.card);
