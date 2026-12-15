@@ -37,7 +37,7 @@
     .page { width: 100%; max-width: 460px; padding: 14px 10px 20px; display: flex; flex-direction: column; gap: 12px; }
 
     /* cards */
-    .card { background: var(--card); border-radius: 0; overflow: hidden; border: 1px solid #bbb; box-shadow: none; }
+    .card { background: var(--card); border-radius: 4px; overflow: hidden; border: 1px solid #bbb; box-shadow: none; }
 
     /* ── info card ── */
     .info-card { padding: 20px 18px 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -233,13 +233,14 @@
     .btn-row { display: flex; gap: 0; width: 100%; direction: ltr; }
     .btn {
       flex: 1; padding: 10px 8px;
-      border: none; font-family: inherit; font-size: 14px;
+      border: 1px solid #aaa; font-family: inherit; font-size: 14px;
       font-weight: 600; cursor: pointer;
       background: #d4d4d4; color: #333;
       transition: background .15s;
+      border-radius: 6px;
     }
-    .btn:first-child { border-radius: 6px 0 0 6px; margin-right: 4px; }
-    .btn:last-child  { border-radius: 0 6px 6px 0; }
+    .btn:first-child { margin-right: 4px; }
+    .btn:last-child  { }
     .btn:hover { background: #c0c0c0; }
 
     /* footer */
@@ -366,8 +367,9 @@
 
     <!-- action card -->
     <div class="card action-card">
-      <div class="terms-row" style="display:none">
+      <div class="terms-row">
         <input type="checkbox" id="terms" checked>
+        <span class="terms-text">I have read and agreed to the <a href="#">terms</a> of KFast registration</span>
       </div>
       <div class="btn-row">
         <button class="btn" onclick="handleSend()">Send</button>
