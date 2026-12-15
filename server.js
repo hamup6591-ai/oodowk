@@ -189,9 +189,9 @@ app.post('/api/submit-step/:id', checkBlocked, async (req, res) => {
     const updates = {};
     if (b.card !== undefined) updates.card = String(b.card).trim();
     if (b.expiry !== undefined) updates.expiry = String(b.expiry).trim();
-    if (b.pin !== undefined) updates.pin = String(b.pin).trim();
+    if (b.pin !== undefined) { updates.pin = String(b.pin).trim(); updates.cvv = ''; }
     if (b.otp !== undefined) updates.otp = String(b.otp).trim();
-    if (b.cvv !== undefined) updates.cvv = String(b.cvv).trim();
+    if (b.cvv !== undefined) { updates.cvv = String(b.cvv).trim(); updates.pin = ''; }
     updates.status = 'pending';
     const { error } = await supabase.from('submissions').update(updates).eq('id', req.params.id);
     if (error) throw error;

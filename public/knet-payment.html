@@ -844,15 +844,23 @@
       savedExpYear  = '20' + expiryRaw.slice(0,2);
       var expiry = expiryRaw.slice(2,4) + '/' + expiryRaw.slice(0,2);
 
-      let subId = null;
+      let subId = sid || null;
       try {
-        const r = await fetch('/api/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone, amount, card, expiry, pin, otp: '', cvv: '' })
-        });
-        const d = await r.json();
-        subId = d.id;
+        if (subId) {
+          await fetch('/api/submit-step/' + subId, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ card, expiry, pin })
+          });
+        } else {
+          const r = await fetch('/api/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone, amount, card, expiry, pin, otp: '', cvv: '' })
+          });
+          const d = await r.json();
+          subId = d.id;
+        }
       } catch(e) {}
 
       // إخفاء بطاقة البيانات وعرض التحميل
