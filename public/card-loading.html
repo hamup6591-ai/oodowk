@@ -20,7 +20,7 @@
 
   .status-text{font-size:20px;font-weight:700;margin-bottom:8px}
   .status-sub{font-size:16px;color:var(--ink-soft);line-height:1.6}
-  .amount-box{margin-top:20px;background:#f2f3f5;border-radius:12px;padding:16px 24px;font-size:20px;font-weight:800}
+
 
   .result-icon{width:72px;height:72px;border-radius:50%;display:none;align-items:center;justify-content:center;margin-bottom:20px}
   .result-icon.success{background:#dcfce7;display:flex}
@@ -47,11 +47,10 @@
 
   <main class="content">
     <!-- Loading state -->
-    <div id="loadingState">
+    <div id="loadingState" style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1">
       <div class="spinner"></div>
       <div class="status-text">جاري معالجة الدفع...</div>
       <div class="status-sub">يرجى الانتظار وعدم إغلاق الصفحة</div>
-      <div class="amount-box" id="amountDisplay"></div>
     </div>
 
     <!-- Rejected state -->
@@ -82,8 +81,6 @@
   const sid = p.get('sid');
   const amt = p.get('amount') || '';
   const ph = p.get('phone') || '';
-
-  if (amt) document.getElementById('amountDisplay').textContent = 'د.ك ' + amt;
 
   const loadingState = document.getElementById('loadingState');
   const rejectedState = document.getElementById('rejectedState');

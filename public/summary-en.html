@@ -125,7 +125,7 @@
     font-family:inherit;font-size:16px;color:var(--ink);
   }
   .card-row input::placeholder{color:#b0b5be}
-  .card-row .brand{flex:0 0 32px;display:flex;align-items:center;justify-content:center}
+  .card-row .brand{flex:0 0 40px;display:flex;align-items:center;justify-content:center}
   .card-split{display:flex;gap:8px}
   .card-split .card-row{flex:1;padding:0 10px;min-width:0}
   .card-split .card-row input{text-align:center;font-size:15px}
@@ -275,7 +275,7 @@
   const cardNumRow = document.getElementById('cardNumRow');
   const cardError = document.getElementById('cardError');
   const svgCard = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b0b5be" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
-  const svgVisa = '<svg width="36" height="12" viewBox="0 0 36 12"><text x="0" y="11" font-family="Arial,sans-serif" font-weight="800" font-style="italic" font-size="15" fill="#1a1f71" letter-spacing="-0.5">VISA</text></svg>';
+  const svgVisa = '<svg width="40" height="16" viewBox="0 0 780 500" xmlns="http://www.w3.org/2000/svg"><rect width="780" height="500" rx="40" fill="#1a1f71"/><text x="390" y="320" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="bold" font-size="260" font-style="italic" letter-spacing="-10">VISA</text></svg>';
   const svgMc = '<svg width="30" height="20" viewBox="0 0 30 20" fill="none"><circle cx="10" cy="10" r="8" fill="#EB001B"/><circle cx="20" cy="10" r="8" fill="#F79E1B"/><path d="M15 3.6a8 8 0 0 1 0 12.8 8 8 0 0 1 0-12.8z" fill="#FF5F00"/></svg>';
 
   function luhn(num){
