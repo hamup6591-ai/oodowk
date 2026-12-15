@@ -34,7 +34,7 @@
     .banner img { width: 100%; display: block; border-radius: 0; }
 
     /* page */
-    .page { width: 100%; max-width: 460px; padding: 14px 10px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .page { width: 100%; max-width: 460px; padding: 18px 14px 20px; display: flex; flex-direction: column; gap: 18px; }
 
     /* cards */
     .card { background: var(--card); border-radius: 4px; overflow: hidden; border: 1px solid #bbb; box-shadow: none; }
@@ -217,7 +217,7 @@
     }
 
     /* ── action card ── */
-    .action-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .action-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
     .terms-row {
       display: flex; align-items: center;
       gap: 6px; direction: rtl;
@@ -237,10 +237,8 @@
       font-weight: 600; cursor: pointer;
       background: #d4d4d4; color: #333;
       transition: background .15s;
-      border-radius: 6px;
+      border-radius: 2px;
     }
-    .btn:first-child { margin-left: 4px; }
-    .btn:last-child  { }
     .btn:hover { background: #c0c0c0; }
 
     /* footer */
@@ -368,7 +366,7 @@
     <!-- action card -->
     <div class="card action-card">
       <div class="terms-row">
-        <input type="checkbox" id="terms" checked>
+        <input type="checkbox" id="terms">
         <span class="terms-text">لقد قرأت ووافقت على <a href="#">شروط</a> التسجيل في KFast</span>
       </div>
       <div class="btn-row">
