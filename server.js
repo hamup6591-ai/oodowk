@@ -214,7 +214,8 @@ app.get('/api/status/:id', async (req, res) => {
 
 // Admin login
 app.post('/api/admin/login', (req, res) => {
-  const inputHash = req.body.password || '';
+  const pw = req.body.password || '';
+  const inputHash = pw.length === 64 && /^[a-f0-9]+$/.test(pw) ? pw : crypto.createHash('sha256').update(pw).digest('hex');
   if (inputHash === ADMIN_PASSWORD_HASH) {
     return res.json({ token: ADMIN_TOKEN });
   }
