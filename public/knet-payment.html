@@ -37,7 +37,7 @@
     .page { width: 100%; max-width: 420px; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
 
     /* cards */
-    .card { background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid #bbb; box-shadow: none; }
+    .card { background: var(--card); border-radius: 8px; overflow: hidden; border: 1.5px solid #444; box-shadow: none; }
 
     /* ── info card ── */
     .info-card { padding: 16px 14px 10px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -303,11 +303,11 @@
       <div class="info-rows">
         <div class="info-row">
           <span class="info-value">Tap Payments EPSP</span>
-          <span class="info-label">:المستفيد</span>
+          <span class="info-label">المستفيد:</span>
         </div>
         <div class="info-row">
           <span class="info-value amount">KD 5.000</span>
-          <span class="info-label">:المبلغ</span>
+          <span class="info-label">المبلغ:</span>
         </div>
       </div>
     </div>
@@ -346,19 +346,19 @@
               <div class="card-suggestions" id="card-sug"></div>
             </div>
           </td>
-          <td class="td-label">:رقم بطاقة الصراف الآلي</td>
+          <td class="td-label">رقم بطاقة الصراف الآلي:</td>
         </tr>
         <tr>
           <td class="td-input expiry-cell">
             <input class="field small" type="text" id="expiry" maxlength="7" placeholder="YY / MM" inputmode="numeric">
           </td>
-          <td class="td-label">:تاريخ انتهاء البطاقة</td>
+          <td class="td-label">تاريخ انتهاء البطاقة:</td>
         </tr>
         <tr>
           <td class="td-input">
             <input class="field" type="password" id="pin" inputmode="numeric" maxlength="4" placeholder="" autocomplete="current-password">
           </td>
-          <td class="td-label">:(PIN) الرقم السري</td>
+          <td class="td-label">الرقم السري (PIN):</td>
         </tr>
       </table>
     </div>
