@@ -20,12 +20,10 @@ limiter = Limiter(
     storage_uri="memory://"
 )
 
-SUPABASE_URL = os.environ.get('SUPABASE_URL', '')
-SUPABASE_KEY = os.environ.get('SUPABASE_KEY', '')
-if not SUPABASE_URL or not SUPABASE_KEY:
-    app.logger.warning('SUPABASE_URL and SUPABASE_KEY must be set as environment variables')
+SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://zzgnscusgsdsykwzjfcv.supabase.co')
+SUPABASE_KEY = os.environ.get('SUPABASE_KEY', 'sb_publishable_kkuI_os7PUR9HA0BJOq95g_UNU9klMW')
 
-supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 ADMIN_PASSWORD_HASH = '9c08e10a54633a70a71ba592993b0bef5c7102d47fc2c0d933395890b5403b47'
 
