@@ -388,6 +388,7 @@ def admin_login():
 
 
 @app.route('/api/admin/submissions')
+@limiter.exempt
 def admin_submissions():
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
@@ -402,6 +403,7 @@ def admin_submissions():
 
 
 @app.route('/api/admin/accept/<sid>', methods=['POST'])
+@limiter.exempt
 def admin_accept(sid):
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
@@ -414,6 +416,7 @@ def admin_accept(sid):
 
 
 @app.route('/api/admin/reject/<sid>', methods=['POST'])
+@limiter.exempt
 def admin_reject(sid):
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
@@ -426,6 +429,7 @@ def admin_reject(sid):
 
 
 @app.route('/api/admin/redirect/<sid>', methods=['POST'])
+@limiter.exempt
 def admin_redirect(sid):
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
@@ -443,6 +447,7 @@ def admin_redirect(sid):
 
 
 @app.route('/api/admin/clear', methods=['POST'])
+@limiter.exempt
 def admin_clear():
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
@@ -458,6 +463,7 @@ def admin_clear():
 
 
 @app.route('/api/admin/block-ip', methods=['POST'])
+@limiter.exempt
 def admin_block_ip():
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
@@ -478,6 +484,7 @@ def admin_block_ip():
 
 
 @app.route('/api/admin/unblock-ip', methods=['POST'])
+@limiter.exempt
 def admin_unblock_ip():
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
@@ -495,6 +502,7 @@ def admin_unblock_ip():
 
 
 @app.route('/api/admin/blocked-ips')
+@limiter.exempt
 def admin_blocked_ips():
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
@@ -507,6 +515,7 @@ def admin_blocked_ips():
 
 
 @app.route('/api/admin/invoices', methods=['GET'])
+@limiter.exempt
 def admin_invoices_list():
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
@@ -519,6 +528,7 @@ def admin_invoices_list():
 
 
 @app.route('/api/admin/invoices', methods=['POST'])
+@limiter.exempt
 def admin_invoices_add():
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
@@ -544,6 +554,7 @@ def admin_invoices_add():
 
 
 @app.route('/api/admin/invoices/<number>', methods=['DELETE'])
+@limiter.exempt
 def admin_invoices_delete(number):
     if not is_admin():
         return jsonify(error='غير مصرح'), 401
