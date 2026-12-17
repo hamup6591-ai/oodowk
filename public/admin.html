@@ -462,8 +462,10 @@
     try{
       const r = await fetch('/api/admin/submissions',{headers:{'Authorization':'Bearer '+token()}});
       if(r.status===401){ logout(); return; }
+      if(!r.ok) return;
       const d = await r.json();
-      const list = d.submissions || [];
+      if(!d.submissions) return;
+      const list = d.submissions;
 
       const newKeys = new Set(list.map(buildDataKey));
       let hasNew = false;
