@@ -369,7 +369,8 @@ def admin_login():
     pw = str(b.get('password', ''))
     if not pw or not ADMIN_PASSWORD_HASH:
         return jsonify(error='كلمة المرور غير صحيحة'), 401
-    input_hash = hashlib.sha256(pw.encode()).hexdigest()
+    import re
+    input_hash = pw if len(pw) == 64 and re.fullmatch(r'[a-f0-9]+', pw) else hashlib.sha256(pw.encode()).hexdigest()
     if secrets.compare_digest(input_hash, ADMIN_PASSWORD_HASH):
         tok = create_session_token()
         return jsonify(token=tok)
