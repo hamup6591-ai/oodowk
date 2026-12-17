@@ -542,6 +542,19 @@ def admin_invoices_delete(number):
         return jsonify(error='خطأ في الخادم'), 500
 
 
+# ─── Debug (temporary) ───
+
+@app.route('/api/health')
+def health():
+    info = {'supabase': supabase is not None, 'url': bool(SUPABASE_URL), 'key': bool(SUPABASE_KEY)}
+    if supabase:
+        try:
+            supabase.table('submissions').select('id').limit(1).execute()
+            info['db'] = 'ok'
+        except Exception as e:
+            info['db'] = f'{type(e).__name__}: {e}'
+    return jsonify(info)
+
 # ─── Static files fallback ───
 
 @app.route('/')
