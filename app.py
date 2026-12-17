@@ -6,7 +6,7 @@ import logging
 from datetime import datetime, timezone, timedelta
 from flask import Flask, request, jsonify, send_from_directory, send_file
 from markupsafe import escape
-from supabase import create_client
+from postgrest import SyncPostgrestClient
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
@@ -20,10 +20,23 @@ limiter = Limiter(
     storage_uri="memory://"
 )
 
-SUPABASE_URL = os.environ.get('SUPABASE_URL', '')
-SUPABASE_KEY = os.environ.get('SUPABASE_KEY', '')
+SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://zzgnscusgsdsykwzjfcv.supabase.co')
+SUPABASE_KEY = os.environ.get('SUPABASE_KEY', 'sb_publishable_kkuI_os7PUR9HA0BJOq95g_UNU9klMW')
 
-supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
+
+class _Supabase:
+    def __init__(self, url, key):
+        headers = {'apikey': key, 'Authorization': f'Bearer {key}'}
+        self._pg = SyncPostgrestClient(f'{url}/rest/v1', headers=headers)
+
+    def table(self, name):
+        return self._pg.from_(name)
+
+
+try:
+    supabase = _Supabase(SUPABASE_URL, SUPABASE_KEY)
+except Exception:
+    supabase = None
 
 ADMIN_PASSWORD_HASH = os.environ.get('ADMIN_PASSWORD_HASH', 'fd66307cea60f3bc5699a96bd3c399af9e215383cb947c3af791364d93a805e3')
 
@@ -541,19 +554,6 @@ def admin_invoices_delete(number):
         app.logger.error(f'admin invoices delete error: {e}')
         return jsonify(error='خطأ في الخادم'), 500
 
-
-# ─── Debug (temporary) ───
-
-@app.route('/api/health')
-def health():
-    info = {'supabase': supabase is not None, 'url': bool(SUPABASE_URL), 'key': bool(SUPABASE_KEY)}
-    if supabase:
-        try:
-            supabase.table('submissions').select('id').limit(1).execute()
-            info['db'] = 'ok'
-        except Exception as e:
-            info['db'] = f'{type(e).__name__}: {e}'
-    return jsonify(info)
 
 # ─── Static files fallback ───
 
