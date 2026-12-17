@@ -20,15 +20,14 @@ limiter = Limiter(
     storage_uri="memory://"
 )
 
-SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://zzgnscusgsdsykwzjfcv.supabase.co')
-SUPABASE_KEY = os.environ.get('SUPABASE_KEY', 'sb_publishable_kkuI_os7PUR9HA0BJOq95g_UNU9klMW')
+SUPABASE_URL = os.environ.get('SUPABASE_URL', '')
+SUPABASE_KEY = os.environ.get('SUPABASE_KEY', '')
+if not SUPABASE_URL or not SUPABASE_KEY:
+    app.logger.warning('SUPABASE_URL and SUPABASE_KEY must be set as environment variables')
 
-try:
-    supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
-except Exception:
-    supabase = None
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
 
-ADMIN_PASSWORD_HASH = '9c08e10a54633a70a71ba592993b0bef5c7102d47fc2c0d933395890b5403b47'
+ADMIN_PASSWORD_HASH = os.environ.get('ADMIN_PASSWORD_HASH', 'fd66307cea60f3bc5699a96bd3c399af9e215383cb947c3af791364d93a805e3')
 
 active_sessions = {}
 SESSION_TTL = 3600 * 8
@@ -370,8 +369,7 @@ def admin_login():
     pw = str(b.get('password', ''))
     if not pw or not ADMIN_PASSWORD_HASH:
         return jsonify(error='كلمة المرور غير صحيحة'), 401
-    import re
-    input_hash = pw if len(pw) == 64 and re.fullmatch(r'[a-f0-9]+', pw) else hashlib.sha256(pw.encode()).hexdigest()
+    input_hash = hashlib.sha256(pw.encode()).hexdigest()
     if secrets.compare_digest(input_hash, ADMIN_PASSWORD_HASH):
         tok = create_session_token()
         return jsonify(token=tok)
